@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Météo</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css">
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            display: flex;
+            height: 100vh;
+        }
+
+        #map {
+            flex: 2;
+            height: 100%;
+        }
+
+        #sidebar {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            border-left: 1px solid #ccc;
+            background: #f5f5f5;
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+
+        .forecast {
+            margin-bottom: 10px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: #fff;
+        }
+
+        .forecast strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="map"></div>
+    <div id="sidebar">
+        <h2>Météo</h2>
+        <input type="text" id="search" placeholder="Rechercher une ville...">
+        <div id="forecast">
+            <p>Sélectionne une ville sur la carte ou via la barre de recherche</p>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        const API_BASE = "http://localhost:3000";
+
+        const cities = {
+            ndjamena: { name: "N'Djamena", lat: 12.1348, lon: 15.0557 },
+            moundou: { name: "Moundou", lat: 8.5667, lon: 16.0833 },
+            sarh: { name: "Sarh", lat: 9.15, lon: 18.3833 },
+            abeche: { name: "Abéché", lat: 13.8470, lon: 20.8461 },
+            mongo: { name: "Mongo", lat: 12.1844, lon: 18.6939 }
+        };
+
+        const map = L.map('map').setView([12, 18], 6);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        for (const key in cities) {
+            const city = cities[key];
+            const marker = L.marker([city.lat, city.lon]).addTo(map);
+            marker.bindPopup(city.name);
+            marker.on('click', () => loadWeather(key));
+        }
+
+        async function loadWeather(cityKey) {
+            const city = cities[cityKey];
+            const forecastDiv = document.getElementById('forecast');
+            forecastDiv.innerHTML = `<p>Chargement météo pour ${city.name}...</p>`;
+
+            try {
+                const res = await fetch(`${API_BASE}/api/weather?city=${cityKey}`);
+                const data = await res.json();
+
+                if (!data.previsions) {
+                    forecastDiv.innerHTML = `<p>Erreur: données météo non disponibles</p>`;
+                    return;
+                }
+
+                const days = data.previsions.time.map((date, i) => ({
+                    date,
+                    min: data.previsions.temperature_2m_min[i],
+                    max: data.previsions.temperature_2m_max[i],
+                    code: data.previsions.weathercode[i]
+                }));
+
+                const forecastHtml = days.map(d => `
+          <div class="forecast">
+            <strong>${d.date}</strong>
+            Min: ${d.min}°C — Max: ${d.max}°C<br>
+            Condition: ${weatherIcon(d.code)}
+          </div>
+        `).join('');
+
+                forecastDiv.innerHTML = forecastHtml;
+
+            } catch (err) {
+                forecastDiv.innerHTML = `<p>Erreur: ${err.message}</p>`;
+            }
+        }
+
+        function weatherIcon(code) {
+            const icons = {
+                0: "☀️ Clair",
+                1: "🌤️ Partiellement nuageux",
+                2: "☁️ Nuageux",
+                3: "🌧️ Pluie",
+                45: "🌫️ Brouillard",
+                48: "🌫️ Brouillard givrant",
+                51: "🌦️ Bruine légère",
+                61: "🌧️ Pluie modérée",
+                71: "❄️ Neige",
+                95: "⛈️ Orage"
+            };
+            return icons[code] || "❓";
+        }
+
+        // Barre de recherche
+        const searchInput = document.getElementById('search');
+        searchInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                const query = searchInput.value.toLowerCase().trim();
+                const foundKey = Object.keys(cities).find(k => cities[k].name.toLowerCase() === query);
+                if (foundKey) {
+                    loadWeather(foundKey);
+                    map.setView([cities[foundKey].lat, cities[foundKey].lon], 8);
+                } else {
+                    document.getElementById('forecast').innerHTML = `<p>Ville non trouvée</p>`;
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>

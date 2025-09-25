@@ -1,1 +1,26 @@
-# m-t-o-api-7days
+# Projet — Application Météo Tchad
+
+But : Construire une application web responsive (PC + mobile) qui affiche une liste de villes tchadiennes, permet de sélectionner une ville et montre la prévision météo 7 jours (min/max, conditions, icônes).
+
+Livrables contenus ici
+
+Maquette / wireframe textuel
+
+Frontend  index.html — simple + responsive, sans dépendances externes avec une carte de google Map
+
+Backend  server.js — Express + consommation de l'API Open-Meteo
+
+# la maquette
+On a fait egalement une maquette sur le figma qui repond exactement au besoin fonctionnel de notre application.
+
+ Météo Tchad  on peut faire recherche sur les villes suivantes:
+ Liste des villes  N'Djamena , Moundou ,Sarh, Mongo et Abéché,  cette carte contenu principal la prévisions de 7 jours
+ avec leurs dates.
+
+# UI notes:
+
+Utiliser cartes/tiles pour chaque jour (ombre légère, bord arrondi)
+
+Prioriser lisibilité (taille de police confortable, icônes + texte)
+
+Couleurs: fond clair (#f5f5f5), tuiles blanches, accents bleu pour météo
